@@ -30,6 +30,10 @@ include::ROOT:partial$prometheus-activation.adoc[]
 You will need to integrate Sync Gateway's metrics feed with your Prometheus deployment.
 Couchbase provide both a configuration file and a sample rules file, in the `/path/to/sync/gateway/examples` folder, to make this integration with Prometheus easier.
 
+The Metrics REST API requires authentication by default.
+On the Couchbase Server cluster that Sync Gateway connects to, create a user for Prometheus and assign it the xref:server:learn:security/roles.adoc#external-stats-reader[External Stats Reader] role.
+To create the user, see {server-manage-security-users-and-roles--xref}.
+
 Copy both the Prometheus configuration file (`prometheus.yml`) file and the baseline rules directory (`rules/sync-gateway.rules.yml`) from Sync Gateway's release package into Prometheus's `/etc` directory.
 
 .Files in-situ
@@ -44,6 +48,8 @@ Copy both the Prometheus configuration file (`prometheus.yml`) file and the base
 the path in the `rule_files` section of the `prometheus.yml` configuration file.
 ====
 
+In `prometheus.yml`, add the username and password of this user to the Sync Gateway job, as `basic_auth` -- see: <<ex-promyaml>>.
+
 See also our blog entry {url-blog-prometheus}.
 
 == Configuration
@@ -54,7 +60,7 @@ Prometheus Configuration File::
 +
 --
 The provided `prometheus.yml` file specifies the configuration required to scrape the Sync{nbsp}Gateway metrics target.
-In this instance it defines Sync Gateway's `metricsInterface` as being accessible on `sync_gateway:4986/metrics`.
+In this instance it defines Sync Gateway's `api.metrics_interface` as being accessible on `sync_gateway:4986/metrics`.
 If you have multiple Sync Gateways, you can specify all their endpoints here (as `targets`).
 
 --
@@ -92,7 +98,8 @@ This interval determines the frequency at which Prometheus will scrape data from
 You can adjust it to your needs.
 <.> `rules_files` specifies the path to the Prometheus Rules file(s). +
 The rules file defines any custom alerts based on the collected stats.
-<.> The `targets` property specifies the list of targets making statistics available to Prometheus; here we specify Sync Gateway's `metricsInterface`. +
+<.> `basic_auth` specifies the username and password of the Couchbase Server user that you created for Prometheus.
+<.> The `targets` property specifies the list of targets making statistics available to Prometheus; here we specify Sync Gateway's `api.metrics_interface`. +
 If you have multiple Sync Gateways, you can specify each of their endpoints here.
 
 --
@@ -117,5 +124,20 @@ Alerting rules allow you to define alert conditions based on an expression and t
 --
 ====
 =====
+
+[#check-metrics]
+== Check That Prometheus Collects Metrics
+
+. Start Prometheus, or restart it if it's already running.
+. In a browser, open `http://<prometheus-host>:9090/targets`.
+Check that the state of the Sync Gateway target is *UP*.
+. In the Prometheus web interface, run this query:
++
+[source,promql]
+----
+sgw_resource_utilization_uptime
+----
++
+The query returns a result for each Sync Gateway target.
 
 include::ROOT:partial$block-related-content-api.adoc[]

@@ -1,7 +1,10 @@
 // BEGIN -- inclusion -- prometheus-activation.adoc
 //
 The Metrics REST API is enabled by default on port 4986.
-To change this you need to edit the `api.metricsInterface` setting in your {sgw--xref}{configuration-schema-bootstrap--page}[bootstrap configuration file] and define the Sync Gateway URL and the port you want the API served on (for example: 4986) -- see: <<ex-activate>>.
+By default, the API accepts connections from the same host.
+Change the interface when Prometheus runs on another host.
+
+To change this you need to edit the `api.metrics_interface` setting in your {sgw--xref}{configuration-schema-bootstrap--page}[bootstrap configuration file] and define the network interface and the port you want the API served on (for example: `:4986`, which accepts connections from other hosts) -- see: <<ex-activate>>.
 
 Alternatively::
   If you are using 2.x file-based configuration then edit the `metricsInterface` setting in the `sync-gateway-config.json` configuration file -- see: {configuration-properties-legacy--xref}
@@ -18,7 +21,9 @@ Within the bootstrap configuration file:
 
 [source,json]
 ----
-"api.metricsInterface": "127.0.0.1:4986" // <.>
+"api": {
+  "metrics_interface": ":4986" // <.>
+}
 ----
 --
 
@@ -34,7 +39,7 @@ Within the sync gateway configuration file:
 --
 
 =====
-<.> Here we define the Sync Gateway URL and the port (4986 in this instance) that we require the Metrics REST API to be served on.
+<.> Here we define the network interface and the port (4986 in this instance) that we require the Metrics REST API to be served on.
 
 ====
 
