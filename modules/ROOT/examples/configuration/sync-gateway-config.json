@@ -859,16 +859,18 @@ function sync(doc, oldDoc) {
 
 // tag::icr-repl-create-pull-oneshot[]
 {
-  "db1-rep-id3-pull-oneshot": {
+  "replications": {
+    "db1-rep-id3-pull-oneshot": {
 // tag::icr-repl-create-pull-oneshot-body[]
-    "replication_id": "db1-rep-id3-pull-oneshot", // <.>
-    "direction": "pull",
-    "remote": "http://user1:password@example.com:4984/db1-remote", // <.>
-    "filter": "sync_gateway/bychannel",
-    "query_params": {
-      "channels": ["channel1.user1"]
-    }
+      "replication_id": "db1-rep-id3-pull-oneshot", // <.>
+      "direction": "pull",
+      "remote": "http://user1:password@example.com:4984/db1-remote", // <.>
+      "filter": "sync_gateway/bychannel",
+      "query_params": {
+        "channels": ["channel1.user1"]
+      }
 // end::icr-repl-create-pull-oneshot-body[]
+    }
   }
 }
 // end::icr-repl-create-pull-oneshot[]
@@ -883,18 +885,20 @@ function sync(doc, oldDoc) {
 
 // tag::icr-repl-create-pull-cont[]
 {
-  "db1-rep-id1-pull-cont": {
+  "replications": {
+    "db1-rep-id1-pull-cont": {
 // tag::icr-repl-create-pull-cont-body[]
-    "replication_id": "db1-rep-id1-pull-cont",
-    "direction": "pull",
-    "continuous": true, // <.>
-    "purge_on_removal": true,
-    "remote": "http://user:password@example.com:4984/db1-remote", //<.>
-    "filter":"sync_gateway/bychannel",
-    "query_params": {
-      "channels": ["channel1.user1"]
-    }
+      "replication_id": "db1-rep-id1-pull-cont",
+      "direction": "pull",
+      "continuous": true, // <.>
+      "purge_on_removal": true,
+      "remote": "http://user:password@example.com:4984/db1-remote", //<.>
+      "filter":"sync_gateway/bychannel",
+      "query_params": {
+        "channels": ["channel1.user1"]
+      }
 // end::icr-repl-create-pull-cont-body[]
+    }
   }
 }
 // end::icr-repl-create-pull-cont[]
@@ -927,29 +931,31 @@ Because it is also persistent, it will start automatically following Sync Gatewa
 
 // tag::icr-rep-sample-create-pull[]
 {
-  "db1": {                                                // <.>
-    "bucket":"db1",
-    "server": "couchbase://cb-server",
-    "enable_shared_bucket_access": true,
-    "sgreplicate_enabled": true,                          // <.>
-    "replications": {
-      "db1-rep-id1-pull-oneshot": {                       // <.>
-        // tag::icr-rep-sample-create-pull-body[]
-        "direction": "pull",                              // <.>
-        "remote": "https://example.com:4984/remote_db1",
-        "remote_username": "user1",                       // <.>
-        "remote_password": "password",
-        "batch_size": 1000,                               // <.>
-        "conflict_resolution_type": "custom",             // <.>
-        "custom_conflict_resolver": "function(conflict) { return defaultPolicy(conflict); }", // <.>
-        "continuous": false,                              // <.>
-        "enable_delta_sync": false,                       // <.>
-        "filter": "sync_gateway/bychannel",               // <.>
-        "query_params": ["channel.user1"],                // <.>
-        "max_backoff_time": 5,                            // <.>
-        "purge_on_removal": false,                        // <.>
-        "initial_state": "running"                        // <.>
-        // end::icr-rep-sample-create-pull-body[]
+  "databases": {
+    "db1": {                                              // <.>
+      "bucket":"db1",
+      "server": "couchbase://cb-server",
+      "enable_shared_bucket_access": true,
+      "sgreplicate_enabled": true,                        // <.>
+      "replications": {
+        "db1-rep-id1-pull-oneshot": {                     // <.>
+          // tag::icr-rep-sample-create-pull-body[]
+          "direction": "pull",                            // <.>
+          "remote": "https://example.com:4984/remote_db1",
+          "remote_username": "user1",                     // <.>
+          "remote_password": "password",
+          "batch_size": 1000,                             // <.>
+          "conflict_resolution_type": "custom",           // <.>
+          "custom_conflict_resolver": "function(conflict) { return defaultPolicy(conflict); }", // <.>
+          "continuous": false,                            // <.>
+          "enable_delta_sync": false,                     // <.>
+          "filter": "sync_gateway/bychannel",             // <.>
+          "query_params": ["channel.user1"],              // <.>
+          "max_backoff_time": 5,                          // <.>
+          "purge_on_removal": false,                      // <.>
+          "initial_state": "running"                      // <.>
+          // end::icr-rep-sample-create-pull-body[]
+        }
       }
     }
   }
