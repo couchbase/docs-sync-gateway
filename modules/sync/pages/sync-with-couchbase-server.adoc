@@ -148,6 +148,92 @@ Applications must not use it for business logic.
 The direct use of the {sqlpp} query or modifying the internal sync metadata contents to drive the business logic is unsupported and must not be used in production environments.
 The sync metadata includes the `_sync` extended attribute (XATTR) in use case documents and all `_sync:` prefixed documents in Sync Gateway connected Buckets.
 
+[#metadata-documents]
+=== Sync Gateway Metadata Documents
+
+{sgw-t} also keeps its own documents in the bucket, such as users, sessions, and attachments.
+Their keys start with `_sync:`.
+
+[WARNING]
+====
+Do not change or delete documents with keys that start with `_sync:`.
+Doing so can break sync or access control, or lose data.
+Attachments are `_sync:` documents too, so deleting them deletes user data.
+====
+
+{sgw-t} stores these documents in 2 places:
+
+* The metadata collection, which is `_default._default` by default.
+In {sgw-t} 4.1 and later, you can opt in to use `_system._mobile` instead.
+For more information, see xref:ROOT:migrate-metadata-system-collection.adoc[].
+* Each collection that syncs, next to the documents they belong to.
+These documents stay in place when you opt in to `_system._mobile`.
+
+<<tbl-metadata-documents>> lists the main types.
+The types and their keys can change between releases.
+
+.Types of metadata document
+[#tbl-metadata-documents]
+[cols="3,3,2"]
+|===
+| Type | Key Starts With | Stored In
+
+| Users, roles, and sessions
+| `_sync:user:`, `_sync:useremail:`, `_sync:role:`, `_sync:session:`
+| Metadata collection
+
+| Database configurations, and the registry of databases
+| `_sync:dbconfig:`, `_sync:registry`
+| Metadata collection
+
+| Copies of the sync functions
+| `_sync:syncdata`
+| Metadata collection
+
+| Latest sequence number and unused sequences
+| `_sync:seq`, `_sync:unusedSeq`
+| Metadata collection
+
+| Import checkpoints, replication status, node heartbeats, and background tasks
+| `_sync:dcp_ck:`, `_sync:sgrStatus:`, `_sync:cfg`, and others
+| Metadata collection
+
+| Attachments
+| `_sync:att:`, `_sync:att2:`
+| Each collection that syncs
+
+| Temporary copies of revisions, and conflicting revisions
+| `_sync:rev:`, `_sync:rb:`
+| Each collection that syncs
+
+| Replication checkpoints
+| `_sync:local:`
+| Each collection that syncs
+
+| Metadata version and database identifier of the collection
+| `_sync:syncInfo`
+| Each collection that syncs
+|===
+
+If a database does not use the default collection, its keys in the metadata collection can include a database identifier.
+For example, `_sync:user:mydb:alice` or `_sync:m_mydb:seq`.
+
+Some types expire automatically, such as sessions and temporary copies of revisions.
+
+To leave metadata documents out of your {sqlpp} query results, filter on the document key.
+Use the filter for queries on `_default._default` and on any collection that syncs.
+The backslashes escape the underscore, which is a wildcard in a `LIKE` pattern.
+
+.Filtering out metadata documents
+====
+[source,sqlpp]
+----
+SELECT META(o).id, o.*
+FROM `my-bucket`.shop.orders AS o
+WHERE META(o).id NOT LIKE '\\_sync:%';
+----
+====
+
 === Enable Shared Bucket Access
 
 Shared bucket access is an opt-in feature.

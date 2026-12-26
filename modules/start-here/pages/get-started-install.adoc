@@ -123,7 +123,7 @@ Follow the appropriate install option from the methods shown.
 Ubuntu::
 +
 --
-Install sync_gateway with the dpkg package manager:
+Install {sgw} with the dpkg package manager:
 
 [{snippet-header}]
 ----
@@ -135,7 +135,7 @@ dpkg -i {sg_package_name_ee}.deb
 Red Hat/CentOS::
 +
 --
-Install sync_gateway with the rpm package manager:
+Install {sgw} with the rpm package manager:
 
 [{snippet-header}]
 ----
@@ -147,7 +147,7 @@ rpm -i {sg_package_name_ee}.rpm
 Debian::
 +
 --
-Install sync_gateway with the dpkg package manager:
+Install {sgw} with the dpkg package manager:
 
 [{snippet-header}]
 ----
@@ -328,7 +328,7 @@ c:\PROGRA{tilde}1\COUCHB{tilde}1\SYNCGA{tilde}1\SYNC_G{tilde}1.EXE <path-to-conf
 ----
 <.> Where:
 * The path to the executable uses Windows' short name notation
-* <path-to-configuration-file> resolves to a JSON format file containing the Sync Gateway configuration, for example, `{home-location-windows}sync-gateway-config.json`
+* <path-to-configuration-file> resolves to a JSON format file containing the Sync Gateway configuration, for example, `{home-location-win}sync-gateway-config.json`
 
 .Stop
 {common-text-stop-sgw}
@@ -387,6 +387,12 @@ SERVICE_NAME: SyncGateway
         WAIT_HINT          : 0x0
 ----
 
+If the `SyncGateway` service does not start, or stops soon after it starts, look for the reason in the Windows Application log.
+The service writes the Sync Gateway console output there, including startup errors, with the source `SyncGateway`.
+To read the log, open Event Viewer and select *Windows Logs -> Application*.
+Sync Gateway startup errors appear as Information events, so check those as well as the Error events.
+If an event shows a general Windows message, such as `Incorrect function.` or `The system cannot find the path specified.`, read the Sync Gateway message in the event's details.
+
 
 [#lbl-windows-owncfg]
 === Configuration
@@ -429,8 +435,8 @@ These inner quotes must be escaped (for example `\"` ... `\"`)
 <.> You can provide the required configuration file path name here in the form: +
 `\"path/to/file/name.json\"`
 
-<.> You can provide the required log file path name here in the form: +
-`\"path/to/file/name.log\"`
+<.> Keep the log file path that the installer includes in the command.
+To change the folder for the log files, set `logging.log_file_path` in the configuration file -- see: {logging--xref}.
 <.> Closing quotes for the `binpath`, preceded by a single space.
 
 

@@ -11,9 +11,6 @@ ifdef::prerelease[:page-status: {prerelease}]
 include::ROOT:partial$_set_page_context.adoc[]
 
 
-:fn-211: footnote:fn-211[Commencing with release 2.1.1]
-:fnref-211: footnote:fn-211[]
-
 //  BEGIN -- Page Heading
 :param-abstract: pass:q[Here we introduce the concept of Tombstones and their role in the Sync Gateway revision process.]
 :param-related!:
@@ -77,67 +74,57 @@ No matter how you sync, you need to manage tombstone artifacts to:
 
 === Storage Location
 
-The storage location of tombstones differs slightly depending on whether the Shared Bucket Access feature is enabled (`enable_shared_bucket_access: true`) -- see,
-<<tbl-tomb-storage>> for those differences.
+<<tbl-tomb-storage>> shows where Sync Gateway stores each part of a tombstone.
 
 .Tombstone locations
 [#tbl-tomb-storage]
-[,cols="1,1,1"]
+[,cols="1,2"]
 |===
-.2+^.>s| Type of data
-// .2+^.>s| Activity
-2+^.>s|Value of `enable_shared_bucket_access`
+| Type of Data | Storage Location
 
-^.>|`false`
-^.>|`true`
 |Mobile metadata
-|Persisted on the document (`doc._sync`)
 |Persisted as system extended attributes (`xattr._sync`)
 
 |Tombstone
-|Persisted on the document
-|Persisted as system extended attributes (`xattr._sync`).
+|Persisted as system extended attributes (`xattr._sync`)
 
-|Additional user properties on a tombstone*
-|Persisted on the document
+|Additional user properties on a tombstone
 |Not persisted
 
 |Additional system properties on a tombstone
-|Persisted on the document
 |Not persisted
 |===
 
 === Document Operations
 
-Document operations affect tombstones differently depending on whether Shared Bucket Access is turned on or off.
+<<tbl-tomb-operations>> shows what deleting and purging do to a document, its tombstone, and its attachments.
 
-[,cols="1,1,1,1"]
+.Effect of document operations
+[#tbl-tomb-operations]
+[,cols="1,2,3"]
 |===
-.2+^.>s| Location
-.2+^.>s| Activity
-2+^.>s|Value of `enable_shared_bucket_access`
-
-^.>|`false`
-^.>|`true`
+| Location | Activity | Result
 
 .2+^.<|Sync Gateway
 |Deleting a document
-|Creates a tombstone
-|Creates a tombstone
+|Creates a tombstone and deletes the document's attachments
 
 |Purging a document
-|Removes the document and metadata
-|Removes the document and metadata
+|Removes the document, its sync metadata, and its attachments
 
 .2+^.<| Couchbase Server
 |Deleting a document body in the bucket (SDK, {sqlpp}, expiry)
-|Removes the document and metadata
-|Creates a tombstone
+|Sync Gateway creates a tombstone and deletes the document's attachments when it imports the change
 
 |Purging a document's metadata
-|N/A
 |Removes the tombstone metadata
 |===
+
+To remove attachments created before Sync Gateway 3.0, run compaction.
+For more information, see xref:ROOT:database-management.adoc[].
+
+If the bucket has `enableCrossClusterVersioning` set to `true`, deleting a document keeps its attachments, because the other cluster may need them.
+For more information, see xref:server-compatibility:server-compatibility-xdcr-mobile.adoc[].
 
 
 [#lbl-tomb-purge]
@@ -148,28 +135,14 @@ The table at <<tbl-tomb-purge>> shows when tombstones are purged automatically a
 
 [#tbl-tomb-purge]
 .Purging tombstones
-[,cols="1s,2,2"]
+[,cols="1s,4"]
 |===
-
-.2+^.>s|
-2+^.>s|Value of `enable_shared_bucket_access`
-
-^.>s|`false`
-^.>s|`true`
+| Method | How Tombstones Are Purged
 
 |Automatic
-|Tombstones are not automatically purged from the bucket.
-
-Tombstones can be purged by setting a server expiry on tombstone documents.
-This can be automated via Sync Gateway.
-
-Use the {sync-function-api-expiry-cmd--xref} function in the Sync Function.
-
-Set the expiry time to be sufficient to allow for all other devices to sync and receive the delete notification --  perhaps a week, or a month.
 |Tombstones are automatically purged from the bucket based on the server's metadata purge interval.
 
 |Manual
-|Tombstones can be manually removed via Sync Gateway's xref:rest-api:rest_api_admin.adoc#tag/Document/operation/post_keyspace-_purge[+/{keyspace}/_purge+] endpoint, or deleting documents directly in the bucket.
 |Tombstones can be manually removed via Sync Gateway's xref:rest-api:rest_api_admin.adoc#tag/Document/operation/post_keyspace-_purge[+/{keyspace}/_purge+] endpoint.
 |===
 
@@ -180,32 +153,26 @@ For example, you might decide to purge a document on a Couchbase Lite client as 
 [#lbl-tomb-cache]
 == Cache Ejection
 
-Deleted/expired tombstones are not automatically ejected from Sync Gateway's in-memory channel caches.
-See <<tbl-tomb-cache>>, which shows when channel caches are ejected.
+<<tbl-tomb-cache>> shows what clears purged tombstones from Sync Gateway's in-memory channel caches.
 
 
 [#tbl-tomb-cache]
 .Flushing Sync Gateway channel caches
-[,cols="1s,<.<2a,<.<2a"]
+[,cols="1s,<.<3a"]
 |===
-
-.2+^.>| Tombstone +
-Purged On
-2+^.>|Value of `enable_shared_bucket_access`
-
-^|`false`
-^|`true`
+| Tombstone Purged On | How the Cache Is Cleared
 
 | Couchbase Server
-| Restarting Sync Gateway flushes the cache
-| * Restarting Sync Gateway flushes the cache
-* Running the xref:rest-api:rest_api_admin.adoc#tag/Database-Management/operation/post_db-_compact[+/{db}/_compact+] endpoint removes purged tombstones from the channel cache {fn-211}
+| * Restarting Sync Gateway flushes the cache.
+* Running the xref:rest-api:rest_api_admin.adoc#tag/Database-Management/operation/post_db-_compact[+/{db}/_compact+] endpoint removes purged tombstones from the channel cache of the node that runs the compaction.
+To clear the cache of another node, restart Sync Gateway on that node.
+* The scheduled compaction does the same.
+It runs once a day by default, on nodes that run import.
+Set the interval with the `compact_interval_days` database property.
 
 | Sync Gateway
-a| * Restarting Sync Gateway flushes the cache.
-* Starting in 2.1.1, this is done automatically.
-a| * Restarting Sync Gateway flushes the cache.
-* Starting in 2.1.1, this is done automatically.
+| * Restarting Sync Gateway flushes the cache.
+* Purging through Sync Gateway removes the document from the channel cache.
 |===
 
 

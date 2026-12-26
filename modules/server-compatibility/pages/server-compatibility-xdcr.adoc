@@ -43,6 +43,50 @@ Sync Gateway provides different replication approaches depending on your version
 
 Here we provide details on how XDCR feature relates to the Couchbase Mobile ecosystem.
 
+[#choose-replication-method]
+== Choose a Replication Method
+
+Use bi-directional XDCR to keep two active data centers in sync, where both hold the same data and clients can move between them.
+Use Inter-Sync Gateway Replication between a central cluster and many edge clusters, or when you need to replicate chosen channels or use a custom conflict resolver.
+
+[cols="2,3,3",options="header"]
+|===
+| | Bi-directional XDCR | Inter-Sync Gateway Replication
+
+| Replicates between
+| Couchbase Server buckets
+| {sgw} databases
+
+| Filtering by channel
+| No.
+xref:server:learn:clusters-and-availability/xdcr-filtering.adoc[XDCR filters] match on document IDs, fields and extended attributes.
+| Yes.
+Replications can also be limited to a list of document IDs.
+
+| Access control
+| Set up on each cluster.
+XDCR does not replicate channel access grants.
+| The receiving {sgw} runs its Sync Function on each document.
+
+| Conflict resolution
+| Last-Write-Wins
+| Last-Write-Wins by default in {sgw} 4.0 and later.
+In {enterprise}, you can choose another predefined policy or use a xref:sync:sync-inter-syncgateway-conflict-resolution.adoc#custom-conflict-resolution-ee[custom conflict resolver].
+
+| Users and roles
+| Not replicated.
+Create them on each cluster.
+| Not replicated.
+Create them on each cluster.
+
+| Versions needed
+| {sgw} 4.0 or later and Couchbase Server 7.6.6 or later, on both clusters.
+Couchbase Lite 4.0 or later for clients that move between clusters.
+| {sgw} 2.8 or later
+|===
+
+To set up each method, see xref:server:learn:clusters-and-availability/xdcr-active-active-sgw.adoc[XDCR Active-Active with Sync Gateway] and xref:sync:sync-inter-syncgateway-overview.adoc[Inter-Sync Gateway Replication].
+
 [#lbl-xdcr]
 == Cross Data Center Replication (XDCR)
 

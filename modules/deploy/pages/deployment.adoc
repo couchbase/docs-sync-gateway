@@ -58,11 +58,19 @@ The Community Edition is configured with default values.
 Changing these values has no effect.
 
 - _Channel_ +
-Applies to cases where the number of channels can potentially grow unbounded -- see: {configuration-schema-database--xref--cache--channel-cache}
-The size of channel cache will grow unbounded with the number of channels, regardless of the number of active channels.
+Applies to cases with a large number of channels -- see: xref:configuration:configuration-schema-database.adoc#cache-channel_cache[database.cache.channel_cache]
 +
-A properly sized Sync Gateway can scale to deployments with a small to moderate number of channels (in the order of hundreds to tens of thousands of channels).
-However, since the channel cache can grow unbounded, the Sync Gateway can hit vertical scaling limits, especially as deployments grow in size, in the order of millions of channels.
+Sync Gateway caches recent changes for the channels that clients request.
+For each database, a node caches up to xref:configuration:configuration-schema-database.adoc#cache-channel_cache-max_number[`max_number`] channels, which is 50,000 by default.
+When the number of cached channels goes above the xref:configuration:configuration-schema-database.adoc#cache-channel_cache-compact_high_watermark_pct[high watermark], 80% of `max_number` by default, Sync Gateway evicts channels until it reaches the xref:configuration:configuration-schema-database.adoc#cache-channel_cache-compact_low_watermark_pct[low watermark], 60% by default.
+It evicts channels that were not used recently, starting with channels that have no active replications.
++
+When the cache does not hold all the changes that a client requests, Sync Gateway queries Couchbase Server for the rest.
+When the cache is at `max_number`, Sync Gateway uses queries to serve requests for channels that are not cached.
++
+Each Sync Gateway node has its own channel cache, so the limit applies to each node separately.
++
+To see how the cache is used, monitor xref:manage:stats-monitoring-json.adoc#chan_cache_num_channels[`chan_cache_num_channels`], xref:manage:stats-monitoring-json.adoc#chan_cache_hits[`chan_cache_hits`], xref:manage:stats-monitoring-json.adoc#chan_cache_misses[`chan_cache_misses`] and xref:manage:stats-monitoring-json.adoc#chan_cache_bypass_count[`chan_cache_bypass_count`].
 - _Revision_ +
 Applies to cases with large document sizes -- see:
 {configuration-schema-database--xref--cache--rev-cache}.
@@ -74,7 +82,7 @@ Keep in mind the following notes on performance:
 
 - Sync Gateway nodes don’t keep any local state, so they don’t require any disk.
 - Sync Gateway nodes maintain a channel and revision metadata cache in RAM.
-Tuning the cache values in the configuration file can speed up the performance (see <<channel-and-revision-cache,Channel and Revision Cache>>).
+Tuning the cache values in the configuration file can speed up the performance (see <<channel-and-revision-caches,Channel and Revision Caches>>).
 - Sync Gateway is designed for multiprocessing.
 It uses lightweight threads and asynchronous I/O.
 Therefore, adding more CPU cores to a Sync Gateway node can speed it up.

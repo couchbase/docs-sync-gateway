@@ -28,7 +28,7 @@ In particular, when using NGINX or AWS Elastic Load Balancer (ELB).
 
 
 * A reverse proxy can hide the existence of a Sync Gateway server or servers.
-This can help to secure the Sync gateway instances when your service is exposed to the internet.
+This can help to secure the Sync Gateway instances when your service is exposed to the internet.
 
 * A reverse proxy can provide application firewall features that protect against common web-based attacks.
 
@@ -91,7 +91,7 @@ http://127.0.0.1/ // <.>
 
 === Basic NGINX Configuration
 
-If you installed nginx using the instructions above, then you will create your sync_gateway configuration file in */etc/nginx/sites-available*.
+If you installed nginx using the instructions above, then you will create your {sgw} configuration file in */etc/nginx/sites-available*.
 
 . Create a file in that directory called `sync_gateway` with the content shown in <<ex-nginx-cfg>>:
 +
@@ -125,8 +125,8 @@ server {
 
 <.> The `upstream` block specifies the server and port nginx will forward traffic to.
 +
-In this example it is the sync_gateway running on the same server as nginx and listening on the default public REST API port of 4984. +
-Change these values if your sync_gateway is configured differently
+In this example it is the {sgw} running on the same server as nginx and listening on the default public REST API port of 4984. +
+Change these values if your {sgw} is configured differently.
 
 <.> The `listen` directive instructs nginx to listen on port 80 for incoming traffic.
 
@@ -136,9 +136,9 @@ Change these values if your sync_gateway is configured differently
 
 <.> The `location` block specifies directives for all URL paths below the root path `/`.
 
-<.> The `proxy_pass` directive instructs nginx to forward all incoming traffic to servers defined in the sync_gateway `upstream` block.
+<.> The `proxy_pass` directive instructs nginx to forward all incoming traffic to servers defined in the `sync_gateway` `upstream` block.
 
-<.> The two `proxy_pass_header` directives instruct nginx to pass `Accept:` and `Server:` headers on inbound and outbound traffic, these headers allow CouchbaseLite and sync_gateway to optimize data transfer, e.g. by using gzip compression and multipart/mixed if it is supported.
+<.> The two `proxy_pass_header` directives instruct nginx to pass `Accept:` and `Server:` headers on inbound and outbound traffic, these headers allow Couchbase Lite and {sgw} to optimize data transfer, e.g. by using gzip compression and multipart/mixed if it is supported.
 
 <.> The `keepalive_requests` directive instructs nginx to allow up to one thousand requests on the same connection, this is useful when getting a `_changes` feed using longpoll.
 

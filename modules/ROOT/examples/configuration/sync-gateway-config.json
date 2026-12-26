@@ -104,63 +104,58 @@ curl -X PUT "http://localhost:4985/froglist/_config/import_filter" \
 
 
 // tag::icr-simple-conflict-resolver[]
-"replications": [
-  {
-  "replication_id": "replication1",
-  // other config as required
-  "conflict_resolution_type": "custom",
-  "custom_conflict_resolver": `
-    function(conflict) {
-      if  (conflict.LocalDocument.type == "a-doctype-1") &&
-          (conflict.RemoteDocument.type == "a-doctype-1")
-       {
-         // Invoke the built in default resolver logic
-         return defaultPolicy(conflict);
-       }
-      else {
-        // Otherwise resolve in favor of remote document
-          return conflict.RemoteDocument;
-        }
+{
+  "replications": {
+    "replication1": {
+      "replication_id": "replication1",
+      "direction": "pull",
+      "continuous": true,
+      "remote": "http://user1:password@example.com:4984/db1-remote",
+      "conflict_resolution_type": "custom",
+      "custom_conflict_resolver": `
+        function(conflict) {
+          if (conflict.LocalDocument.type == "a-doctype-1" &&
+              conflict.RemoteDocument.type == "a-doctype-1") {
+            // Resolve in favor of the remote document
+            return conflict.RemoteDocument;
+          }
+          // Otherwise invoke the built-in default resolver logic
+          return defaultPolicy(conflict);
+        }`
     }
-    `
-  // other config as required
   }
-]
+}
 // end::icr-simple-conflict-resolver[]
 
 // tag::icr-simple-own-winner-conflict-resolver[]
-"replications": [
-  {
-    // . . . preceding replication details as required
-  },
-  {
-    "replication_id": "replication2",
-    // . . .   other config as required
-    "conflict_resolution_type": "custom",
-    "custom_conflict_resolver": `
-      function(conflict) {
-        // Custom conflict resolution policy based on priority
-        if (conflict.LocalDocument.body.priority > conflict.RemoteDocument.body.priority) {
-          // Choose a local winner
-          // Optionally apply application logic to manipulate
-          // the local object before returning it as the winner
-          return conflict.LocalDocument;
-        } else if (local.body.priority < remote.body.priority) {
+{
+  "replications": {
+    "replication2": {
+      "replication_id": "replication2",
+      "direction": "pull",
+      "continuous": true,
+      "remote": "http://user1:password@example.com:4984/db1-remote",
+      "conflict_resolution_type": "custom",
+      "custom_conflict_resolver": `
+        function(conflict) {
+          // Custom conflict resolution policy based on priority
+          if (Number(conflict.LocalDocument.priority) > Number(conflict.RemoteDocument.priority)) {
+            // Choose a local winner
+            // Optionally apply application logic to manipulate
+            // the local object before returning it as the winner
+            return conflict.LocalDocument;
+          } else if (Number(conflict.LocalDocument.priority) < Number(conflict.RemoteDocument.priority)) {
             // Choose a remote winner
             // Optionally apply application logic to manipulate
             // the remote object before returning it as the winner
-          return conflict.RemoteDocument;
-          }; //end if
-        } //end func()
-        // Apply the default policy as a catch all
-        return defaultPolicy(conflict);
-    }` // end resolver property
-  }, // end replication2
-  {
-    // . . . further replication details as required
+            return conflict.RemoteDocument;
+          }
+          // Apply the default policy as a catch all
+          return defaultPolicy(conflict);
+        }`
+    }
   }
-]
-// . . .   other config as required
+}
 // end::icr-simple-own-winner-conflict-resolver[]
 
 // tag::my-icr-simple-merge-conflict-resolver[]
@@ -768,7 +763,7 @@ function sync(doc, oldDoc) {
                                 return target;
                             } // end function extend()
                           } // end if
-                      }` // end function()
+                      }`
 // end::icr-simple-merge-conflict-resolver[]
                     , // end custom_conflict_resolver
                    "purge_on_removal":true,
@@ -864,19 +859,19 @@ function sync(doc, oldDoc) {
 
 // tag::icr-repl-create-pull-oneshot[]
 {
-//  . . . other configuration entries
-  "db1-rep-id3-pull-oneshot": {
+  "replications": {
+    "db1-rep-id3-pull-oneshot": {
 // tag::icr-repl-create-pull-oneshot-body[]
-    "replication_id": "db1-rep-id3-pull-oneshot", // <.>
-    "direction": "pull",
-    "remote": "http://user1:password@example.com:4985/db1-remote", // <.>
-    "filter": "sync_gateway/bychannel",
-    "query_params": {
-      "channels": ["channel1.user1"]
-    }
+      "replication_id": "db1-rep-id3-pull-oneshot", // <.>
+      "direction": "pull",
+      "remote": "http://user1:password@example.com:4984/db1-remote", // <.>
+      "filter": "sync_gateway/bychannel",
+      "query_params": {
+        "channels": ["channel1.user1"]
+      }
 // end::icr-repl-create-pull-oneshot-body[]
+    }
   }
-//  . . . other configuration entries
 }
 // end::icr-repl-create-pull-oneshot[]
 
@@ -890,21 +885,21 @@ function sync(doc, oldDoc) {
 
 // tag::icr-repl-create-pull-cont[]
 {
-//  . . . other configuration entries
-  "db1-rep-id1-pull-cont": {
+  "replications": {
+    "db1-rep-id1-pull-cont": {
 // tag::icr-repl-create-pull-cont-body[]
-    "replication_id": "db1-rep-id1-pull-cont",
-    "direction": "pull",
-    "continuous": true, // <.>
-    "purge-on-removal": true,
-    "remote": "http://user:password@example.com:4985/db1-remote", //<.>
-    "filter":"sync_gateway/bychannel",
-    "query_params": {
-      "channels": ["channel1.user1"]
-    }
+      "replication_id": "db1-rep-id1-pull-cont",
+      "direction": "pull",
+      "continuous": true, // <.>
+      "purge_on_removal": true,
+      "remote": "http://user:password@example.com:4984/db1-remote", //<.>
+      "filter":"sync_gateway/bychannel",
+      "query_params": {
+        "channels": ["channel1.user1"]
+      }
 // end::icr-repl-create-pull-cont-body[]
+    }
   }
-//  . . . other configuration entries
 }
 // end::icr-repl-create-pull-cont[]
 
@@ -920,8 +915,8 @@ Because it is also persistent, it will start automatically following Sync Gatewa
 "replication_id": "db1-rep-id1-pull-adhoc",
 "adhoc": true, // <.>
 "direction": "pull",
-"purge-on-removal": true,
-"remote": "http://user:password@example.com:4985/db1-remote",
+"purge_on_removal": true,
+"remote": "http://user:password@example.com:4984/db1-remote",
 "filter":"sync_gateway/bychannel",
 "query_params": {
   "channels": ["channel1.user1"]
@@ -936,30 +931,31 @@ Because it is also persistent, it will start automatically following Sync Gatewa
 
 // tag::icr-rep-sample-create-pull[]
 {
-  "db1": {                                                // <.>
-    "bucket":"db1",
-    "server": "couchbase://cb-server",
-    // ... other DB config ..
-    "sgreplicate_enabled": true,                          // <.>
-    "replications": {
-      "db1-rep-id1-pull-oneshot": {                       // <.>
-        // tag::icr-rep-sample-create-pull-body[]
-        "direction": "pull",                              // <.>
-        "remote": "https://example.com:4984/remote_db1",
-        "user": "user1",                                  // <.>
-        "password": "password",
-        "batch_size": 1000,                               // <.>
-        "conflict_resolution_type": "custom",             // <.>
-        "custom_conflict_resolver": "",                   // <.>
-        "continuous": false,                              // <.>
-        "enable_delta_sync": false,                       // <.>
-        "filter": "sync_gateway/bychannel",               // <.>
-        "query_params": ["channel.user1"],                // <.>
-        "max_backoff_time": 5,                            // <.>
-        "purge_on_removal": false,                        // <.>
-        "initial_state": "running",                       // <.>
-        // end::icr-rep-sample-create-pull-body[]
-        // ... other replication config ...
+  "databases": {
+    "db1": {                                              // <.>
+      "bucket":"db1",
+      "server": "couchbase://cb-server",
+      "enable_shared_bucket_access": true,
+      "sgreplicate_enabled": true,                        // <.>
+      "replications": {
+        "db1-rep-id1-pull-oneshot": {                     // <.>
+          // tag::icr-rep-sample-create-pull-body[]
+          "direction": "pull",                            // <.>
+          "remote": "https://example.com:4984/remote_db1",
+          "remote_username": "user1",                     // <.>
+          "remote_password": "password",
+          "batch_size": 1000,                             // <.>
+          "conflict_resolution_type": "custom",           // <.>
+          "custom_conflict_resolver": "function(conflict) { return defaultPolicy(conflict); }", // <.>
+          "continuous": false,                            // <.>
+          "enable_delta_sync": false,                     // <.>
+          "filter": "sync_gateway/bychannel",             // <.>
+          "query_params": ["channel.user1"],              // <.>
+          "max_backoff_time": 5,                          // <.>
+          "purge_on_removal": false,                      // <.>
+          "initial_state": "running"                      // <.>
+          // end::icr-rep-sample-create-pull-body[]
+        }
       }
     }
   }
@@ -993,12 +989,12 @@ You could omit this parameter as this is the default behavior.
 
 // tag::icr-conflict-resolver-structure[]
 
-"custom_conflict_resolver": "`function(conflict) { // <.>
+"custom_conflict_resolver": `function(conflict) { // <.>
   //  . . .
   //  . . . application logic to determine winner
   //  . . .
   return conflict.LocalDocument;  // <.>
-  }`" // <.>
+  }` // <.>
 
   // end::icr-conflict-resolver-structure[]
 
