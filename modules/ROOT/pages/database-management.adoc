@@ -4,7 +4,7 @@
 :page-pagination: next
 :page-role:
 :page-content: conceptual
-:description: Describes the various database management functions available to maintain an efficient sync gateway database
+:description: Describes the various database management functions available to maintain an efficient Sync Gateway database
 
 
 include::ROOT:partial$_set_page_context.adoc[]
@@ -72,32 +72,25 @@ For example, you might decide that if a Couchbase Lite client deletes a document
 [#lbl-tomb-cache]
 == Cache Ejection
 
-Deleted/expired tombstones are not automatically ejected from Sync Gateway's in-memory channel caches.
-See <<tbl-tomb-cache>>, which shows when channel caches are ejected.
+<<tbl-tomb-cache>> shows what clears purged tombstones from Sync Gateway's in-memory channel caches.
 
 
 [#tbl-tomb-cache]
 .Flushing Sync Gateway channel caches
-[,cols="1s,<.<2a,<.<2a"]
+[,cols="1s,<.<3a"]
 |===
-
-.2+^.>| Tombstone +
-Purged On
-2+^.>|Value of `enable_shared_bucket_access`
-
-^|`false`
-^|`true`
+| Tombstone Purged On | How the Cache Is Cleared
 
 | Couchbase Server
-| Restarting Sync Gateway flushes the cache
-| * Restarting Sync Gateway flushes the cache
-* Running the xref:rest-api:rest_api_admin.adoc#tag/Database-Management/operation/post_db-_compact[+/{db}/_compact+] endpoint  removes purged tombstones from the channel cache {fn-211}
+| * Restarting Sync Gateway flushes the cache.
+* Running the xref:rest-api:rest_api_admin.adoc#tag/Database-Management/operation/post_db-_compact[+/{db}/_compact+] endpoint removes purged tombstones from the channel cache.
+* The scheduled compaction does the same.
+It runs once a day by default, on nodes that run import.
+Set the interval with the `compact_interval_days` database property.
 
 | Sync Gateway
-a| * Restarting Sync Gateway flushes the cache.
-* Starting in 2.1.1, this is done automatically.
-a| * Restarting Sync Gateway flushes the cache.
-* Starting in 2.1.1, this is done automatically.
+| * Restarting Sync Gateway flushes the cache.
+* Purging through Sync Gateway removes the document from the channel cache.
 |===
 
 

@@ -43,30 +43,14 @@ Under the hood, the expiration time is set and managed on the Couchbase Server d
 
 === Impact
 
-The impact on the resulting document when the expiry value is reached depends on the setting of shared-bucket-access:
-
-Enabled::
-+
---
-The *active* revision of the document is tombstoned.
+When the expiry value is reached, the *active* revision of the document is tombstoned.
 
 If there is another non-tombstoned revision for this document (i.e a conflict) it will become the active revision.
 
 The tombstoned revision will be purged when the server's metadata purge interval is reached.
---
 
-Disabled::
-+
---
-The document will be purged from the database.
-
---
-
-As with the existing explicit purge mechanism, this applies only to the local database; it has nothing to do with replication.
-
-This expiration time is not propagated when the document is replicated.
-
-The purge of the document does not cause it to be deleted on any other database.
+The tombstone replicates to other databases.
+The expiration time and the purge apply only to the local database, and are not replicated.
 
 === Inspect a Document Expiry Value
 You can retrieve a document's expiration time, as it is returned in the response of GET xref:rest-api:rest_api_public.adoc#tag/Document/operation/get_keyspace-docid[+/{keyspace}/{docid}+] using `show_exp=true` as the querystring.

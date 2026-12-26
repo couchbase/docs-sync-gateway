@@ -1,6 +1,6 @@
 = Setting up Disaster Recovery
 :page-layout: article
-:page-aliases: ROOT:setting-up-dr-cluster.adoc
+:page-aliases: ROOT:setting-up-dr-cluster.adoc, ROOT:deploy-dr-cluster.adoc
 ifdef::show_edition[:page-edition: {release}]
 ifdef::prerelease[:page-status: {prerelease}]
 :page-role:
@@ -106,7 +106,11 @@ When you're ready to switch to Disaster Recovery operations:
 . Stop the replication (XDCR) from the Primary cluster to Disaster Recovery cluster.
 . Reconfigure the Sync Gateway cluster to connect to the Disaster Recovery cluster instead of the Primary cluster.
 . Make the Disaster Recovery cluster the *new* Primary and the *old* Primary the *new* Disaster Recovery.
-. Flush all replicated buckets in the Primary cluster as a precaution against any spurious writes that enter the Primary cluster and XDCR fails to replicate when you stop it.
+. Flush all replicated buckets in the *old* Primary cluster, which is now the *new* Disaster Recovery cluster.
+This removes any writes that XDCR did not replicate before you stopped it.
++
+WARNING: Flushing a bucket deletes all the data in it.
+Do not flush the *new* Primary cluster, because it holds your live data.
 . Reverse the XDCR to replicate from the newly promoted Primary to the old Primary to set up a new Backup.
 
 [#fig-dr-same-regn-in-recovery]
@@ -149,7 +153,11 @@ When you're ready to switch to Disaster Recovery operations -- see: <<fig-dr-dif
 . Verify that any and all Load Balancer updates to direct all traffic to the new Sync Gateway clusters.
 . Turn on the Sync Gateway cluster in the Disaster Recovery cluster.
 . Assign the Disaster Recovery cluster to be the *new* Primary cluster, and make the *old* Primary cluster the *new* Disaster Recovery cluster.
-. Flush all replicated buckets in the Primary cluster as a precaution against any spurious writes coming into the Primary cluster that XDCR did not replicate when you stopped it.
+. Flush all replicated buckets in the *old* Primary cluster, which is now the *new* Disaster Recovery cluster.
+This removes any writes that XDCR did not replicate before you stopped it.
++
+WARNING: Flushing a bucket deletes all the data in it.
+Do not flush the *new* Primary cluster, because it holds your live data.
 . Reverse the original XDCR to replicate from the newly promoted Primary to the old Primary, to set up a new Backup.
 
 [#fig-dr-diff-regn-in-recovery]

@@ -134,7 +134,7 @@ curl  --location -g --request POST 'http://localhost:4985/traveldb/_user/' \// <
           "collection_access": {
              "inventory": { // <.>
                 "hotel": {
-                    "admin_channels": ["public"]
+                    "admin_channels": ["hotel"]
                  }
              }
            }
@@ -146,6 +146,7 @@ curl  --location -g --request POST 'http://localhost:4985/traveldb/_user/' \// <
 If the password is omitted, a random password is generated.
 <.> Here we identify any roles assigned to this user; it will inherit any channels associated with those roles.
 <.> Here we scope the user's access to the `inventory` scope and `hotel` collection in the `travel-sample` bucket.
+The `hotel` channel gives the user access to the documents in the collection, because the xref:access-control:channels.adoc[default sync function] assigns each document to a channel with the same name as its collection.
 ====
 
 
@@ -274,7 +275,7 @@ curl  --location -g \
 {
     "id": "hotel_88801",
     "ok": true,
-    "rev": "2-249366b198e81f203d7ae9eb54376210"  // <.>
+    "rev": "2-019fcc3087207289ff0846b432abca5e"  // <.>
 }
 ----
 
@@ -301,7 +302,7 @@ You should see the change you made in {cbs} reflected in the response. For examp
 +
 [{snippet-header}]
 ----
-{"_id":"hotel_88801","_rev":"3-cc2e758ef63b0daf5b01b2baf98c72b6", // <.>
+{"_id":"hotel_88801","_rev":"3-a78923fc13e564ef8414e7ab1200ec56", // <.>
 "address":"The Shambles","city":"Manchester","country":"United Kingdom","email":"reception@hotel_88801.internet","id":"88801","name":"Verify-Install Topic-Updated-In-Server","type":"hotel"}
 
 ----
@@ -314,7 +315,7 @@ You should see the change you made in {cbs} reflected in the response. For examp
 .Request
 [{snippet-header}]
 ----
-curl --location -g --request DELETE 'http://localhost:4984/traveldb.inventory.hotel/hotel_88801?rev=3-cc2e758ef63b0daf5b01b2baf98c72b6' \// <.>
+curl --location -g --request DELETE 'http://localhost:4984/traveldb.inventory.hotel/hotel_88801?rev=3-a78923fc13e564ef8414e7ab1200ec56' \// <.>
   --header "Authorization: Basic $DIGEST"
 ----
 <.> Provide the revision ID of the latest revision (3), as returned in the response to the last GET request.
@@ -325,7 +326,7 @@ curl --location -g --request DELETE 'http://localhost:4984/traveldb.inventory.ho
 {
     "id": "hotel_88801",
     "ok": true,
-    "rev": "4-03f1ba127340e8c50c31a36279298e60" // <.>
+    "rev": "4-f160a3fc2ef23a362e603cb1e14ee54c" // <.>
 }
 ----
 <.> The delete counts as the fourth revision. `"ok":true` indicates success.

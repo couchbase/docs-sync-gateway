@@ -28,6 +28,10 @@ The {sgw-te} bootstrap configuration is provisioned in a JSON format file.
 The configuration properties define {sgw}'s runtime behavior.
 See the <<lbl-schema, schema>> below for more details on these properties.
 
+For the steps to connect {sgw} to Couchbase Server, with a sample configuration, see xref:start-here:get-started-configure.adoc[Configure a Sync Gateway Install].
+If you use Docker, see xref:start-here:get-started-install-docker.adoc[Deploy Sync Gateway with Docker].
+To connect a Couchbase Lite app to {sgw}, see xref:sync:sync-using-app.adoc[Sync with Couchbase Lite].
+
 {sgw-s} will look for the following configuration file unless you direct it otherwise: +
 `/home/sync_gateway/sync_gateway.json`
 
@@ -39,6 +43,14 @@ sync_gateway sync-gateway-bootstrap.json
 ----
 
 NOTE: For reliable operation, all the nodes listed in the xref:bootstrap-server[`bootstrap.server`] connection string must be data (KV) nodes.
+
+Assign the xref:server:learn:security/roles.adoc#sync-gateway[Sync Gateway] role (`mobile_sync_gateway`) to the Couchbase Server user that you set in xref:bootstrap-username[`bootstrap.username`].
+Assign it for each bucket that {sgw} uses.
+If you use Couchbase Server Community Edition, assign the xref:server:learn:security/roles.adoc#application-access[Application Access] role (`bucket_full_access`) instead.
+
+The other {sgw} roles, such as Sync Gateway Application, are for users of the {sgw} REST APIs.
+See xref:rest-api:rest-api-access.adoc[REST API Access].
+To create the user, see xref:start-here:get-started-prepare.adoc#configure-server[Configure Server for Sync Gateway].
 
 [#lbl-schema]
 == Bootstrap Configuration Schema

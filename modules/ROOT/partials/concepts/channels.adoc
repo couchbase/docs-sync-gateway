@@ -49,7 +49,7 @@ function (doc, oldDoc, meta) {
 ----
 Here the function then calls the `channel` and passes in the name of the collection `(CollectionsName)` as an argument.
 
-By default, every document in the collection is automatically assigned to a channel with the same name as the collection. This system automatically creates a channel with the collection's name. The assignment of all documents to the collection channel is functionally similar to assigning them to the xref:2.7@sync-gateway-channels.adoc#star-channel[Star Channel].
+By default, every document in the collection is automatically assigned to a channel with the same name as the collection. This system automatically creates a channel with the collection's name. The assignment of all documents to the collection channel is functionally similar to assigning them to the <<lbl-alldocs-channel>>.
 
 To override this, use a custom sync function or a Specified Default Sync Function.
 
@@ -205,6 +205,88 @@ Note that the memory is retained for as long as the replication remains active.
 | 1,000
 
 !===
+
+
+[#channel-index-size]
+== How Channels Affect Index Size
+
+Sync Gateway uses a channels index to find the documents in each channel.
+For each document, the index holds an entry for every channel in the document's sync metadata.
+The index grows with the number of documents multiplied by the number of channels on each document.
+
+=== Channels a Document Has Left
+
+When a document leaves a channel, Sync Gateway marks the channel as removed in the document's sync metadata.
+The channel keeps its entry in the index.
+
+A document that moves between many different channels adds entries to the index, even when its number of current channels stays the same.
+If the document returns to a channel it was in before, the number of entries does not change.
+
+=== Keep the Channels Index Small
+
+To limit the number of entries in the index:
+
+* Assign each document to a channel that its readers share, instead of a separate channel for each reader.
+Then use {sync-function-api-access-cmd--xref} to grant users or roles access to the shared channel.
+* Remove the entries for channels that documents have left.
+See xref:manage:channel-history.adoc[Channel History Management].
+* Split documents across multiple collections.
+Each collection has its own channels index.
+For details, see xref:deploy:index-partitions.adoc#index-size[What Impacts Index Size?]
+
+.Assign documents to a shared channel
+====
+This sync function adds an index entry for every user in the document's `readers` array:
+
+[source,javascript]
+----
+function (doc, oldDoc, meta) {
+  channel(doc.readers); // <.>
+}
+----
+<.> `readers` holds a channel name for each user, such as `["user-ana", "user-ben", "user-caz"]`.
+
+This sync function adds a single index entry for each document that it assigns to a team channel, whatever the size of the team:
+
+[source,javascript]
+----
+function (doc, oldDoc, meta) {
+  if (doc.type === "team" || (oldDoc && oldDoc.type === "team")) {
+    requireAdmin(); // <.>
+  }
+  if (doc._deleted) {
+    return; // <.>
+  }
+  if (doc.type === "team") {
+    access(doc.members, "team-" + doc.team); // <.>
+  } else {
+    channel("team-" + doc.team); // <.>
+  }
+}
+----
+<.> Reject changes to team documents from Sync Gateway users.
+<.> Skip the channel assignment when a document is deleted, because a deletion does not include the `team` property.
+<.> Grant every user in the `members` array access to the team's channel.
+<.> Assign every other document to its team's channel.
+
+When a user joins or leaves the team, you update the team document.
+The channels on the other documents stay the same.
+====
+
+=== Move to a New Channel Design
+
+After you change the channels that your sync function assigns, run a xref:manage:resync.adoc[resync] to apply the change to existing documents.
+Resync assigns each document to its new channels and marks its old channels as removed.
+The old channels stay in the index until you compact the channel history of each document.
+
+=== Monitor Channels on Documents
+
+Two xref:manage:stats-monitoring-json.adoc[statistics] help you find documents with many channels:
+
+* `warn_channels_per_doc_count` increases when a document is written with 50 or more current channels, by default.
+Channels that the document has left do not count towards this threshold.
+* `warn_xattr_size_count` increases when a document's sync metadata reaches the size threshold for a warning.
+The sync metadata includes channels that the document has left.
 
 
 [#lbl-metda-limits]
