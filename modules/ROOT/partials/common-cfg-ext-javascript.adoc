@@ -67,40 +67,45 @@ Do not use in Production deployments.
 This example shows the different ways you might provide a Javascript Sync Function.
 Although the example uses the Sync Function, the same approach applies wherever a Javascript function is valid (including with Import Filter, Webhook and Custom Conflict Resolver).
 
+In a configuration file:
+
 [source, json]
 ----
-
-curl -X PUT 'http://localhost:4985/db1/_config' \
---header 'Accept: application/json' \
---header 'Content-Type: application/json' \
---data-raw '{
-         "sync": "/opt/couchbase-sync-gateway/sync.js" // <.>
-      },
+{
+  "databases": {
+    "db1": {
+      "server": "couchbase://localhost",
+      "bucket": "db1",
+      "username": "Administrator",
+      "password": "password",
+      "enable_shared_bucket_access": true,
+      "sync": "/opt/couchbase-sync-gateway/sync.js" // <.>
+    },
+    "db2": {
+      "server": "couchbase://localhost",
+      "bucket": "db2",
+      "username": "Administrator",
+      "password": "password",
+      "enable_shared_bucket_access": true,
+      "sync": "https://localhost/sync/func2" // <.>
     }
-}'
-
-
-  curl -X PUT 'http://localhost:4985/db2/_config' \
---header 'Accept: application/json' \
---header 'Content-Type: application/json' \
---data-raw '{
-         "sync": "https://localhost/sync/func2" // <.>
-      }
-   }
-}
-
-
-curl -X PUT 'http://localhost:4985/db3/_config' \
---header 'Accept: application/json' \
---header 'Content-Type: application/json' \
---data-raw '{
-         "sync": `function(doc,oldDoc, meta){ if (doc.published) { channel("public");} }`
-      } // <.>
-   }
+  }
 }
 ----
-<.> Here we specify an external file `sync.js` as containing the external function to be provisioned
-<.> Here we specify a HTTPS endpoint as resolving to a Javascript function to be provisioned
+<.> In the configuration file, specify an external file, `sync.js`, that contains the function to be provisioned.
+<.> In the configuration file, specify an HTTPS endpoint that resolves to the JavaScript function to be provisioned.
+
+With the Admin REST API:
+
+[source, bash]
+----
+curl -X POST 'http://localhost:4985/db3/_config' \
+--header 'Accept: application/json' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+  "sync": `function(doc, oldDoc, meta){ if (doc.published) { channel("public");} }` // <.>
+}'
+----
 <.> Here we specify inline Javascript (surrounded by a pair of backticks (``) as the function to be provisioned
 
 ====
