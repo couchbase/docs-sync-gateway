@@ -18,4 +18,55 @@ include::ROOT:partial$block-caveats.adoc[tags=sgr2-only]
 
 include::ROOT:partial$incpg-icr-initialization.adoc[tags=!in-this-section]
 
+
+[#replicate-with-capella-app-services]
+== Replicate with Capella App Services
+
+You can replicate between a self-managed Sync Gateway database and a Capella App Endpoint.
+Sync Gateway runs the replication, and the App Endpoint is the remote database.
+Data can move in either direction, or both.
+
+Before you start, make sure that:
+
+* You're running Sync Gateway Enterprise Edition.
+* The App Endpoint is online.
+* The collections to replicate are in the Sync Gateway database, and linked to the App Endpoint.
+* The App Endpoint has an xref:app-services:ROOT:security/create-user.adoc[App User] for the replication, with read and write access to the channels to replicate.
+
+Create the replication on Sync Gateway, with these properties:
+
+* `remote`: the *Public Connection* address from the App Endpoint's xref:app-services:ROOT:app-endpoints/connect-apps-to-endpoint.adoc#setting-up-the-connection[Connect tab].
+Change `wss://` at the start to `https://`.
+* `remote_username` and `remote_password`: the App User's name and password.
+* `collections_enabled`: `true`, to replicate named collections.
+To choose collections, or to map them to different names, see xref:sync:sync-inter-syncgateway-overview.adoc#collection-mapping[Collection Mapping].
+
+The following example creates a continuous push and pull replication of the `inventory.hotel` collection:
+
+.Replicate a collection with an App Endpoint
+====
+[source, bash]
+----
+curl --location --request PUT 'http://localhost:4985/db1-local/_replication/app-services-rep' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+  "direction": "pushAndPull",
+  "continuous": true,
+  "remote": "https://gaoca1lnIxwdumid.apps.endpoint.com:4984/test-endpoint",
+  "remote_username": "test-user",
+  "remote_password": "password",
+  "collections_enabled": true,
+  "collections_local": ["inventory.hotel"]
+}'
+----
+====
+
+Sync Gateway resolves conflicts when it pulls, with the policy in the replication definition.
+See xref:sync:sync-inter-syncgateway-conflict-resolution.adoc[Conflict Resolution].
+
+To use delta sync, turn it on in the replication (`enable_delta_sync`), the Sync Gateway database (`delta_sync.enabled`), and the App Endpoint.
+See xref:sync:sync-inter-syncgateway-overview.adoc#delta-sync[Delta Sync] and xref:app-services:ROOT:app-endpoints/delta-sync.adoc[Delta Sync for App Endpoints].
+
+To replicate between 2 Capella clusters that use App Services, see xref:cloud:clusters:xdcr/xdcr.adoc#active-active-xdcr-with-app-services[Active-Active XDCR with App Services].
+
 include::ROOT:partial$block-related-content-icr.adoc[]
