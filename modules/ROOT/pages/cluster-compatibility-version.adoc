@@ -23,8 +23,7 @@ Introduced in {sgw} 4.1, the cluster compatibility version lets you:
 * Preserve a safe rollback path during the upgrade window.
 * Ensure that new cluster-wide features activate only after all nodes reach the new version.
 
-NOTE: Downgrading after the full cluster has been upgraded is not supported.
-The cluster compatibility version mechanism provides an upgrade rollback path while at least one node is still on the previous version, or the compatibility version is still frozen at a previous version.
+NOTE: You can roll back while at least one running node is still on the previous version, or while the compatibility version is frozen at the previous version.
 
 
 == How the Cluster Compatibility Version Works
@@ -48,7 +47,7 @@ While the version is frozen, upgrading a node does not advance the reported comp
 
 This preserves the option to roll back any upgraded node to the previous version without data loss or invasive data operations such as bucket flushing or backup and restore.
 
-Use the freeze when you want a safe rollback window during the upgrade.
+Use the freeze when you want a safe rollback window during an upgrade from {sgw} 4.1 to a later minor release.
 It is optional.
 If you do not need a rollback path, you can upgrade without freezing.
 
@@ -180,9 +179,10 @@ Retry the unfreeze request.
 ====
 
 
+[#rolling-back-during-an-upgrade]
 == Rolling Back During an Upgrade
 
-If you discover an issue after upgrading some nodes and the freeze is in effect, you can roll back the upgraded nodes to the previous version.
+If you discover an issue after upgrading some or all nodes and the freeze is in effect, you can roll back the upgraded nodes to the previous version.
 
 . Downgrade the affected nodes to the previous {sgw} version using the same rolling process: remove from load balancer, downgrade, restart, verify, re-add.
 . The `cluster_compat_version` remains pinned at the frozen value throughout.
@@ -190,7 +190,7 @@ If you discover an issue after upgrading some nodes and the freeze is in effect,
 
 [IMPORTANT]
 ====
-Rollback is only possible while the freeze is in effect and at least one node is still on the previous version.
+You can roll back while the freeze is in effect, or while at least one running node is still on the previous version.
 Downgrading after calling unfreeze and completing the full cluster upgrade is not supported.
 ====
 

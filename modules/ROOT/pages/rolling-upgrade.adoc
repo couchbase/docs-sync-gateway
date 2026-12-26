@@ -28,7 +28,7 @@ Repeat these steps for each node in the {sgw} cluster.
 
 [NOTE]
 ====
-{sgw} 4.1 introduces cluster compatibility version, which lets you perform a rolling upgrade with a safe rollback path and without reducing cluster capacity.
+When you upgrade from {sgw} 4.1 to a later minor release, you can use the cluster compatibility version to perform a rolling upgrade with a safe rollback path and without reducing cluster capacity.
 See xref:ROOT:cluster-compatibility-version.adoc[Cluster Compatibility Version].
 ====
 
@@ -64,6 +64,9 @@ See <<troubleshoot-upgrade>>.
 
 === Procedure
 
+WARNING: Rolling back to {sgw} 4.0 or earlier is not supported after you start {sgw} 4.1 on any node.
+For the rollbacks that are supported, see xref:ROOT:upgrading.adoc#roll-back[Roll Back to an Earlier Release].
+
 For each node in the cluster, repeat the following steps:
 
 . Remove the node from the load balancer or stop HTTP traffic to the node.
@@ -72,9 +75,6 @@ For each node in the cluster, repeat the following steps:
 . Verify the node is healthy using the xref:ROOT:rest_api_admin_static.adoc#tag/Server/operation/get_-[GET /] endpoint on the Admin REST API.
 . Verify all databases on the node are online.
 . Re-add the node to the load balancer or resume HTTP traffic to the node.
-
-NOTE: Downgrading from {sgw} 4.1 to an earlier version is not supported after the full cluster has been upgraded.
-If you require a rollback path during the upgrade window, use xref:ROOT:cluster-compatibility-version.adoc[Cluster Compatibility Version] before starting.
 
 
 == Upgrade to {sgw} 4.0
