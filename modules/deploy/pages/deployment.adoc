@@ -71,6 +71,11 @@ When the cache is at `max_number`, Sync Gateway uses queries to serve requests f
 Each Sync Gateway node has its own channel cache, so the limit applies to each node separately.
 +
 To see how the cache is used, monitor xref:manage:stats-monitoring-json.adoc#chan_cache_num_channels[`chan_cache_num_channels`], xref:manage:stats-monitoring-json.adoc#chan_cache_hits[`chan_cache_hits`], xref:manage:stats-monitoring-json.adoc#chan_cache_misses[`chan_cache_misses`] and xref:manage:stats-monitoring-json.adoc#chan_cache_bypass_count[`chan_cache_bypass_count`].
++
+Consider raising `max_number` if `chan_cache_misses` or `chan_cache_bypass_count` keeps rising while `chan_cache_num_channels` stays close to the high watermark.
+This pattern means that clients use more channels than the cache can hold, so Sync Gateway runs more queries on Couchbase Server.
+A higher value uses more memory on each node, so monitor memory use after you change it.
+The lowest value you can set is 100.
 - _Revision_ +
 Applies to cases with large document sizes -- see:
 {configuration-schema-database--xref--cache--rev-cache}.
