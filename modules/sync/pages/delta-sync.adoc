@@ -29,7 +29,7 @@ This can result in significant savings in bandwidth consumption as well as throu
 Delta sync is disabled by default on Sync Gateway databases.
 
 If delta sync is enabled on a Sync Gateway database (see: <<sample-cfg>>), then Couchbase Lite clients syncing with that database will switch to using delta sync automatically.
-It is also automatically enabled for peer-to-peer sync between Couchbase Lite clients.
+For peer-to-peer sync between Couchbase Lite clients, turn on delta sync in the listener configuration.
 However, if delta sync is disabled on Sync Gateway then Couchbase Lite clients will operate in normal mode.
 
 For inter-Sync Gateway Replication -- You should note that delta sync does not apply to attachment contents and that it is disabled for Couchbase Lite database replicas.
@@ -73,7 +73,7 @@ You can enable delta-sync on a per-database basic in your Sync Gateway configura
 Delta sync's storage of backed-up revision bodies in the Couchbase Server bucket means additional Couchbase Server storage is required.
 This storage is used by Sync Gateway to generate the deltas between old and new revisions. -- see <<addl-storage>>.
 
-TIP: Calculate required storage using: `(doc_size * updates_per_day * 86400) / rev_max_age_seconds`
+TIP: Calculate required storage using: `(doc_size * updates_per_day * rev_max_age_seconds) / 86400`
 
 With each delta sync write operation the revision body is backed up in the bucket and retained for _rev_max_age_seconds_ to calculate future revision deltas.
 So new deltas can only be generated for read requests arriving within the _rev_max_age_seconds_ time window.
@@ -92,6 +92,50 @@ Using:
 Then enabling delta sync would take up an additional 400 KB of storage on Couchbase Server: +
 `((4 * 100 * 86400)/86400)`
 ====
+
+[#choose-a-value]
+=== Choose a Value
+
+The value of `rev_max_age_seconds` is a trade-off between storage on Couchbase Server and the amount of data that Sync Gateway sends to clients.
+
+[cols="1,2,2", options="header"]
+|===
+
+|
+|Longer window
+|Shorter window
+
+|Bucket storage
+|More.
+Each write adds a copy of the document body, and the bucket keeps it for longer
+|Less
+
+|Bandwidth
+|Less.
+Clients that sync less often can still receive deltas
+|More.
+If the revision that a client has is no longer stored, Sync Gateway sends the full document
+
+|Sync Gateway CPU and memory
+|Sync Gateway loads and compares two revisions to make a delta.
+It then keeps the delta in the revision cache for other clients that need it
+|Fewer deltas to make, and more full documents to send
+
+|===
+
+Set the window to cover the time that most of your clients go between syncs.
+For example, if most clients sync at least once a day, the default of 86,400 seconds (24 hours) suits them.
+A shorter window suits clients that stay connected, or documents that change often and are large.
+
+You can set `rev_max_age_seconds` to `0`, or to a value that is not less than `old_rev_expiry_seconds`, which is 300 by default.
+
+To see the effect of a change, monitor these statistics:
+
+* xref:manage:stats-monitoring-json.adoc#deltas_requested[`deltas_requested`] and xref:manage:stats-monitoring-json.adoc#deltas_sent[`deltas_sent`].
+If Sync Gateway sends far fewer deltas than clients request, a longer window can help.
+* xref:manage:stats-monitoring-json.adoc#delta_cache_hit[`delta_cache_hit`] and xref:manage:stats-monitoring-json.adoc#delta_cache_miss[`delta_cache_miss`].
+A hit reuses a delta from the revision cache.
+A miss means that Sync Gateway makes a new one.
 
 
 include::ROOT:partial$block-related-content-api.adoc[]
