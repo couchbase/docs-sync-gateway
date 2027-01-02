@@ -21,7 +21,9 @@ Only `allDocs` and `channels` indexes can be partitioned.
 [#when-to-use]
 == When to Use Partitioned Indexes
 
-Partitioned indexes are an optimization in Sync Gateway intended only for deployments using Memory-Optimized Indexes (MOI) on Couchbase Server, and only when those MOI indexes have grown too large to fit on a single index node.
+Partitioned indexes are an optimization in Sync Gateway for deployments with indexes that have grown too large to fit on a single index node.
+You can use them with both index storage modes in Couchbase Server: standard, which uses the Plasma storage engine, and memory-optimized.
+For more information about these modes, see xref:server:indexes:storage-modes.adoc[Index Storage Settings].
 
 [IMPORTANT]
 .Recommendation
@@ -34,16 +36,14 @@ It increases resource usage (CPU and memory) on Query nodes, and may introduce p
 [#use-case]
 === Appropriate Use Case
 
-* You are using MOI.
-* Your current GSI index size exceeds the memory capacity of a single index node.
+* Your current GSI index is too large for a single index node.
 * You cannot further split your data (for example, by collections or database sharding) to reduce index size.
 
-In this case, partitioning can help by horizontally scaling the index across multiple nodes to keep it in memory.
+In this case, partitioning can help by horizontally scaling the index across multiple nodes.
 
 [#when-not-to-use]
 === When Not to Use Partitioned Indexes
 
-* You're not using MOI; that is, your indexes are disk-based.
 * Your dataset is small or moderate in size, even if you have high concurrency.
 * You have a high number of connections or clients, but not many documents.
 * Your index size could be reduced by splitting data into multiple collections, which is the preferred approach.
@@ -63,7 +63,7 @@ Query performance is sensitive to channel design.
 Systems with many small channels tend to perform worse than those using fewer, larger channels.
 For better scalability and efficiency, prefer broader channel groupings over fine-grained ones.
 
-Only if these strategies are exhausted, and you're using MOI with oversized indexes, should partitioned indexes be considered.
+Only if these strategies are exhausted, and your indexes are still too large for a single index node, should partitioned indexes be considered.
 
 [#migrate]
 == Migrate to Partitioned Indexes
