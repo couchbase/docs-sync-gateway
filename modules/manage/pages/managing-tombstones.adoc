@@ -70,6 +70,7 @@ For how to tune the `metadata purge interval` on Couchbase Server, see the serve
 No matter how you sync, you need to manage tombstone artifacts to:
 
 * Remove tombstones, manually or automatically -- see <<lbl-tomb-purge>>
+* Remove purged tombstones from the Sync Gateway indexes -- see <<lbl-tomb-index>>
 * Clear Sync Gateway's in-memory channel caches -- see <<lbl-tomb-cache>>
 
 === Storage Location
@@ -148,6 +149,22 @@ The table at <<tbl-tomb-purge>> shows when tombstones are purged automatically a
 
 You must also purge tombstones on Couchbase Lite.
 For example, you might decide to purge a document on a Couchbase Lite client as soon as Sync Gateway replicates the delete.
+
+[#lbl-tomb-index]
+=== Index Cleanup
+
+Sync Gateway indexes include entries for tombstones.
+When Couchbase Server purges a tombstone, its index entries remain until Sync Gateway runs tombstone compaction.
+
+Sync Gateway runs this compaction automatically.
+Each run finds the indexed tombstones that are older than the metadata purge interval, and removes them from the indexes.
+If a tombstone is still in the bucket, compaction purges it too.
+
+By default, compaction runs once a day on nodes that run import.
+To change how often it runs, set the `compact_interval_days` database property to a value from `0.04` (about 1 hour) to `60`.
+To turn off the scheduled compaction, set the property to `0`.
+
+To run compaction yourself, use the xref:rest-api:rest_api_admin.adoc#tag/Database-Management/operation/post_db-_compact[+/{db}/_compact+] endpoint.
 
 
 [#lbl-tomb-cache]
